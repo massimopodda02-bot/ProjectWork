@@ -47,7 +47,6 @@ Versioni usate per i risultati riportati: Python 3.13.7, NumPy 2.3.4, pandas 2.3
 
 ## File
 
-- `projectwork.docx`: elaborato modificabile.
 - `projectwork.pdf`: elaborato da caricare in piattaforma.
 - `main.py`: generatore, analisi e avvio Colab.
 - `app.py`: dashboard generata da main.py, utilizzabile anche in locale.
