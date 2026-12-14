@@ -1,11 +1,15 @@
 # --- SCRIPT UNIFICATO PROJECT WORK L-31 ---
 
-# 1. PULIZIA TOTALE DI VECCHI PROCESSI
-!pkill -f streamlit
+import subprocess
+import sys
+
+# 1. CHIUSURA DELLA DASHBOARD PRECEDENTE NEL RUNTIME COLAB
+subprocess.run(["pkill", "-f", "streamlit"], check=False)
 
 # 2. INSTALLAZIONE DELLE LIBRERIE
 print("Installazione librerie in corso...")
-!pip install -q streamlit pandas numpy scikit-learn seaborn matplotlib
+subprocess.run([sys.executable, "-m", "pip", "install", "-q",
+                "streamlit", "pandas", "numpy", "scikit-learn", "seaborn", "matplotlib"], check=True)
 
 import numpy as np
 import pandas as pd
@@ -18,11 +22,31 @@ import subprocess
 import time
 from google.colab.output import eval_js
 
+feature_cols = ["numero_richieste", "importo_totale_speso", "giorni_ultima_richiesta"]
+
+def prepara_dati(df):
+    """Elimina duplicati esatti, completa i valori mancanti con la mediana e verifica i dati."""
+    df = df.drop_duplicates().copy()
+    if df.empty or df["identificativo"].isna().any() or df["identificativo"].duplicated().any():
+        raise ValueError("Il dataset deve contenere clienti con identificativi univoci e non vuoti.")
+    for col in feature_cols:
+        valori = pd.to_numeric(df[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
+        mediana = valori.median()
+        if pd.isna(mediana):
+            raise ValueError(f"La variabile {col} non contiene valori numerici utilizzabili.")
+        if col != "importo_totale_speso":
+            mediana = round(mediana)
+        df[col] = valori.fillna(mediana)
+    if (df[feature_cols] < 0).any().any() or (df["numero_richieste"] < 1).any():
+        raise ValueError("Richieste almeno pari a 1; spesa e recenza non possono essere negative.")
+    return df
+
 # 3. GENERAZIONE DEL DATASET (450 record)
 np.random.seed(42)
 n_record = 450
 zone = ["Nord", "Sud", "Centro", "Isole"]
 categorie = ["Consegna Rapida", "Assistenza Tech", "Manutenzione", "Consulenza"]
+# Richieste e spesa sono cumulative dall'iscrizione fino alla data di riferimento.
 data_oggi = datetime(2026, 11, 1)
 
 id_clienti, lista_zone, date_iscrizione, num_richieste, importo_speso, giorni_ultima_richiesta, cat_preferita = [], [], [], [], [], [], []
@@ -44,6 +68,8 @@ for i in range(1, n_record + 1):
     else:
         n_req, spesa, giorni_ult, giorni_iscr = np.random.randint(1, 4), np.random.uniform(20.0, 200.0), np.random.randint(60, 180), np.random.randint(200, 365)
 
+    giorni_ult = min(giorni_ult, giorni_iscr)
+
     date_iscrizione.append((data_oggi - timedelta(days=int(giorni_iscr))).strftime("%Y-%m-%d"))
     num_richieste.append(n_req)
     importo_speso.append(round(spesa, 2))
@@ -54,6 +80,9 @@ df = pd.DataFrame({
     "numero_richieste": num_richieste, "importo_totale_speso": importo_speso,
     "giorni_ultima_richiesta": giorni_ultima_richiesta, "categoria_servizio_preferita": cat_preferita
 })
+df = prepara_dati(df)
+print("\n--- STATISTICHE DESCRITTIVE ---")
+print(df[feature_cols].describe().round(2).to_string())
 df.to_csv("clienti_startup.csv", index=False, encoding="utf-8")
 
 # 4. PREPARAZIONE DATI E VALUTAZIONE SILHOUETTE (K=3, K=4, K=5)
@@ -67,6 +96,8 @@ for k_val in [3, 4, 5]:
     labels_test = km_test.fit_predict(X_scaled)
     score = silhouette_score(X_scaled, labels_test)
     print(f"-> K = {k_val} | Indice di Silhouette: {score:.4f}")
+    profili = df.assign(cluster=labels_test).groupby("cluster")[feature_cols].agg(["mean", "count"]).round(2)
+    print(profili.to_string())
 
 # Applicazione finale con K = 4
 kmeans_finale = KMeans(n_clusters=4, random_state=42, n_init=10)
@@ -83,24 +114,43 @@ import seaborn as sns
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 
+feature_cols = ["numero_richieste", "importo_totale_speso", "giorni_ultima_richiesta"]
+
+def prepara_dati(df):
+    """Elimina duplicati esatti, completa i valori mancanti con la mediana e verifica i dati."""
+    df = df.drop_duplicates().copy()
+    if df.empty or df["identificativo"].isna().any() or df["identificativo"].duplicated().any():
+        raise ValueError("Il dataset deve contenere clienti con identificativi univoci e non vuoti.")
+    for col in feature_cols:
+        valori = pd.to_numeric(df[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
+        mediana = valori.median()
+        if pd.isna(mediana):
+            raise ValueError(f"La variabile {col} non contiene valori numerici utilizzabili.")
+        if col != "importo_totale_speso":
+            mediana = round(mediana)
+        df[col] = valori.fillna(mediana)
+    if (df[feature_cols] < 0).any().any() or (df["numero_richieste"] < 1).any():
+        raise ValueError("Richieste almeno pari a 1; spesa e recenza non possono essere negative.")
+    return df
+
 st.set_page_config(page_title="Dashboard Segmentazione Clienti", layout="wide")
 st.title("📊 Dashboard Interattiva - Segmentazione Clienti Startup")
 st.markdown("Prototipo di analisi comportamentale e clustering della clientela (Corso di Laurea L-31).")
 
-@st.cache_data
+@st.cache_resource
 def load_data():
     try:
         df = pd.read_csv("clienti_startup_con_cluster.csv")
     except FileNotFoundError:
         df = pd.read_csv("clienti_startup.csv")
-        scaler = StandardScaler()
-        X = df[["numero_richieste", "importo_totale_speso", "giorni_ultima_richiesta"]]
-        X_scaled = scaler.fit_transform(X)
-        kmeans = KMeans(n_clusters=4, random_state=42, n_init=10)
-        df['cluster'] = kmeans.fit_predict(X_scaled)
-    return df
+    df = prepara_dati(df)
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(df[feature_cols])
+    kmeans_model = KMeans(n_clusters=4, random_state=42, n_init=10)
+    df["cluster"] = kmeans_model.fit_predict(X_scaled)
+    return df, scaler, kmeans_model
 
-df = load_data()
+df, scaler, kmeans_model = load_data()
 
 st.sidebar.header("🔍 Filtri Interattivi")
 zone_disponibili = ["Tutte"] + list(df['zona'].unique())
@@ -111,7 +161,7 @@ cat_selezionata = st.sidebar.selectbox("Categoria di Servizio Preferita", cat_di
 
 min_giorni = int(df['giorni_ultima_richiesta'].min())
 max_giorni = int(df['giorni_ultima_richiesta'].max())
-periodo_selezionato = st.sidebar.slider("Filtra per Periodo (Giorni max dall'ultima richiesta)", min_value=min_giorni, max_value=max_giorni, value=(min_giorni, max_giorni))
+periodo_selezionato = st.sidebar.slider("Filtra per Periodo (Giorni dall'ultima richiesta)", min_value=min_giorni, max_value=max_giorni, value=(min_giorni, max_giorni))
 
 df_filtrato = df.copy()
 if zona_selezionata != "Tutte":
@@ -135,12 +185,14 @@ with col1:
     ax.set_title("Richieste vs Importo Speso")
     ax.grid(True, linestyle="--", alpha=0.5)
     st.pyplot(fig)
+    plt.close(fig)
 with col2:
     fig2, ax2 = plt.subplots(figsize=(7, 5))
     sns.scatterplot(data=df_filtrato, x="giorni_ultima_richiesta", y="importo_totale_speso", hue="cluster", palette="viridis", s=80, ax=ax2, alpha=0.8)
     ax2.set_title("Recenza vs Importo Speso")
     ax2.grid(True, linestyle="--", alpha=0.5)
     st.pyplot(fig2)
+    plt.close(fig2)
 
 st.markdown("---")
 st.subheader("🔮 Classificazione Automatica di un Nuovo Cliente")
@@ -155,12 +207,7 @@ with st.form("form_nuovo_cliente"):
     submit_btn = st.form_submit_button("Ottieni Gruppo di Appartenenza")
 
 if submit_btn:
-    scaler = StandardScaler()
-    X_all = df[["numero_richieste", "importo_totale_speso", "giorni_ultima_richiesta"]]
-    X_scaled = scaler.fit_transform(X_all)
-    kmeans_model = KMeans(n_clusters=4, random_state=42, n_init=10)
-    kmeans_model.fit(X_scaled)
-    nuovo_record = np.array([[nuove_richieste, nuova_spesa, nuevos_giorni if 'nuevos_giorni' in locals() else nuovi_giorni]])
+    nuovo_record = pd.DataFrame([[nuove_richieste, nuova_spesa, nuovi_giorni]], columns=feature_cols)
     nuovo_scaled = scaler.transform(nuovo_record)
     cluster_predetto = kmeans_model.predict(nuovo_scaled)[0]
     st.success(f"✅ Il nuovo cliente è associato al **Cluster {cluster_predetto}**!")

@@ -16,7 +16,7 @@ C014,Nord,2025-12-28,23,1984.26,8,Manutenzione
 C015,Isole,2025-11-24,25,1038.61,8,Consulenza
 C016,Centro,2026-10-04,2,157.54,9,Consegna Rapida
 C017,Centro,2026-10-09,2,78.62,7,Consegna Rapida
-C018,Sud,2026-10-31,4,241.27,3,Consulenza
+C018,Sud,2026-10-31,4,241.27,1,Consulenza
 C019,Centro,2025-11-25,3,156.94,149,Consegna Rapida
 C020,Centro,2026-01-07,11,366.53,22,Manutenzione
 C021,Centro,2026-10-02,4,218.98,4,Consulenza
@@ -62,7 +62,7 @@ C060,Isole,2026-06-22,7,682.46,25,Consulenza
 C061,Sud,2026-10-04,3,288.56,3,Consulenza
 C062,Sud,2026-02-28,6,877.59,32,Manutenzione
 C063,Nord,2026-03-31,6,849.13,43,Consulenza
-C064,Sud,2026-10-27,5,133.98,7,Assistenza Tech
+C064,Sud,2026-10-27,5,133.98,5,Assistenza Tech
 C065,Sud,2026-01-01,8,639.62,31,Consegna Rapida
 C066,Nord,2025-12-13,29,848.87,14,Assistenza Tech
 C067,Sud,2026-03-26,11,507.78,39,Assistenza Tech
@@ -100,7 +100,7 @@ C098,Nord,2025-12-03,1,43.97,94,Consegna Rapida
 C099,Sud,2026-10-02,1,175.47,8,Manutenzione
 C100,Sud,2026-03-02,21,1293.51,6,Manutenzione
 C101,Sud,2026-01-20,3,126.94,122,Consulenza
-C102,Centro,2026-10-31,1,190.61,3,Manutenzione
+C102,Centro,2026-10-31,1,190.61,1,Manutenzione
 C103,Nord,2026-01-24,26,1775.48,5,Consulenza
 C104,Centro,2026-10-15,5,333.43,3,Consegna Rapida
 C105,Nord,2026-07-01,5,872.43,22,Assistenza Tech
@@ -376,7 +376,7 @@ C374,Isole,2026-10-05,2,89.52,4,Consegna Rapida
 C375,Sud,2026-06-13,11,804.42,22,Manutenzione
 C376,Centro,2026-10-09,3,139.26,3,Consegna Rapida
 C377,Nord,2025-12-26,3,177.88,160,Assistenza Tech
-C378,Isole,2026-10-31,1,272.51,3,Assistenza Tech
+C378,Isole,2026-10-31,1,272.51,1,Assistenza Tech
 C379,Isole,2026-04-26,24,1589.07,9,Consulenza
 C380,Nord,2025-12-25,3,53.84,100,Consulenza
 C381,Nord,2026-10-20,2,278.3,6,Consegna Rapida
